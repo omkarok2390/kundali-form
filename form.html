@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>बायोडाटा फॉर्म</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    /* Telegram gives its own colours to Mini Apps; these are the fallbacks for a normal browser */
+    --bg: var(--tg-theme-secondary-bg-color, #f4efe8);
+    --card: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #2f241d);
+    --hint: var(--tg-theme-hint-color, #8b7b6e);
+    --accent: var(--tg-theme-button-color, #8a2432);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --line: rgba(120, 90, 60, .18);
+    --soft: rgba(138, 36, 50, .07);
+    --error: #c0392b;
+    --ok: #2e8b57;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-tg]) { --bg: #17120f; --card: #241d18; --text: #f2e9e1; --hint: #a8988a;
+      --accent: #d9774a; --line: rgba(255,255,255,.12); --soft: rgba(217,119,74,.12); }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Noto Sans Devanagari", "Mukta", system-ui, sans-serif; font-size: 16px; line-height: 1.45; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 14px 16px 8px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 8px; color: var(--hint); font-size: 13px; }
+  .bar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  main { padding: 4px 12px 120px; max-width: 560px; margin: 0 auto; }
+  section { background: var(--card); border-radius: 16px; padding: 14px 14px 6px; margin: 12px 0;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  section h2 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  section h2 .n { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; background: var(--accent);
+    color: var(--accent-text); font: 700 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .field { margin-bottom: 14px; }
+  label.l { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  label.l small { font-weight: 400; color: var(--hint); }
+  input[type=text], input[type=tel], input[type=date], input[type=time], select {
+    width: 100%; height: 48px; font: inherit; line-height: 1.2; color: var(--text); background: var(--bg);
+    border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px; outline: none;
+    appearance: none; -webkit-appearance: none; }
+  input[type=date], input[type=time] { display: flex; align-items: center; }
+  select { background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%),
+    linear-gradient(135deg, var(--hint) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1.5px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px;
+    min-height: 40px; padding: 0 16px; font: inherit; font-size: 14px; line-height: 1.2; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 4px; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .chip.on::before { content: "✓ "; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+  .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+  .hint { color: var(--hint); font-size: 12.5px; margin-top: 5px; }
+  .err { color: var(--error); font-size: 12.5px; margin-top: 5px; display: none; }
+  .field.bad .err { display: block; }
+  .field.bad input, .field.bad select, .field.bad .chips { border-color: var(--error); }
+  .field.bad .chips { border: 1.5px solid var(--error); border-radius: 12px; padding: 6px; }
+  .hidden { display: none !important; }
+  .note { background: var(--soft); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+  .submit { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--bg) 30%); }
+  .submit button { width: 100%; max-width: 560px; margin: 0 auto; border: 0; border-radius: 14px;
+    min-height: 54px; padding: 0 16px; font: inherit; font-weight: 700; font-size: 17px; line-height: 1.2;
+    background: var(--accent); color: var(--accent-text); display: flex; align-items: center; justify-content: center; }
+  body.in-tg .submit { display: none; } /* inside Telegram the big bottom button is Telegram's own */
+  dialog { border: 0; border-radius: 16px; max-width: 92vw; width: 480px; background: var(--card); color: var(--text); }
+  dialog pre { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 10px; border-radius: 10px;
+    max-height: 50vh; overflow: auto; }
+  dialog button { font: inherit; border: 0; border-radius: 10px; padding: 10px 16px; background: var(--accent);
+    color: var(--accent-text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🪔 बायोडाटा आणि कुंडली</h1>
+  <p>सगळं एका पानावर · साधारण 2 मिनिटं · <span id="progressText">0%</span> भरलं</p>
+  <div class="bar"><i id="progress"></i></div>
+</header>
+
+<main>
+  <!-- 1. who -->
+  <section>
+    <h2><span class="n">1</span>मूलभूत माहिती</h2>
+    <div class="field" data-req="filled_by">
+      <label class="l">फॉर्म कोण भरत आहे?</label>
+      <div class="chips" data-single="filled_by"></div>
+      <div class="err">कृपया निवडा</div>
+    </div>
+    <div class="field" data-req="gender">
+      <label class="l" id="genderLabel">स्थळ</label>
+      <div class="chips" data-single="gender"></div>
+      <div class="err">कृपया निवडा</div>
+    </div>
+    <div class="field" data-req="name">
+      <label class="l" for="name" id="nameLabel">पूर्ण नाव</label>
+      <input type="text" id="name" maxlength="60" autocomplete="name" placeholder="उदा. राहुल सुनील देशमुख">
+      <div class="err">नाव किमान 2 अक्षरांचं हवं</div>
+    </div>
+  </section>
+
+  <!-- 2. birth -->
+  <section>
+    <h2><span class="n">2</span>जन्मतपशील <small style="font-weight:400;color:var(--hint)">(कुंडलीसाठी)</small></h2>
+    <div class="row2">
+      <div class="field" data-req="dob">
+        <label class="l" for="dob">जन्मतारीख</label>
+        <input type="date" id="dob">
+        <div class="err">तारीख निवडा (वय किमान 18)</div>
+      </div>
+      <div class="field" data-req="tob">
+        <label class="l" for="tob">जन्मवेळ</label>
+        <input type="time" id="tob">
+        <div class="err">वेळ निवडा</div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="tobUnknown"> जन्मवेळ माहीत नाही <span class="hint">(चंद्र कुंडली बनेल)</span></label>
+    </div>
+    <div class="field" data-req="place">
+      <label class="l" for="place">जन्मठिकाण <small>(गाव / शहर)</small></label>
+      <input type="text" id="place" list="places" placeholder="उदा. Pune किंवा पुणे" autocomplete="off">
+      <datalist id="places"></datalist>
+      <div class="hint">गाव यादीत नसेल तर जवळच्या तालुक्याचं / शहराचं नाव लिहा</div>
+      <div class="err">जन्मठिकाण लिहा</div>
+    </div>
+  </section>
+
+  <!-- 3. studies & work -->
+  <section>
+    <h2><span class="n">3</span>शिक्षण आणि व्यवसाय</h2>
+    <div class="field" data-req="education">
+      <label class="l">शिक्षण</label>
+      <select id="edu1"></select>
+      <select id="edu2" class="hidden" style="margin-top:8px"></select>
+      <select id="edu3" class="hidden" style="margin-top:8px"></select>
+      <input type="text" id="eduOther" class="hidden" style="margin-top:8px" maxlength="40" placeholder="शिक्षण लिहा">
+      <div class="err">शिक्षण निवडा</div>
+    </div>
+    <div class="field" data-req="profession">
+      <label class="l">व्यवसाय / नोकरी</label>
+      <select id="prof1"></select>
+      <select id="prof2" class="hidden" style="margin-top:8px"></select>
+      <input type="text" id="profOther" class="hidden" style="margin-top:8px" maxlength="40" placeholder="व्यवसाय लिहा">
+      <div class="err">व्यवसाय निवडा</div>
+    </div>
+    <div class="field">
+      <label class="l">वार्षिक उत्पन्न <small>(ऐच्छिक)</small></label>
+      <select id="income"></select>
+    </div>
+  </section>
+
+  <!-- 4. interests & expectations -->
+  <section>
+    <h2><span class="n">4</span>आवडी आणि अपेक्षा</h2>
+    <div class="field">
+      <label class="l">आवडीनिवडी <small>(ऐच्छिक, अनेक निवडता येतात)</small></label>
+      <div class="chips" data-multi="interests"></div>
+    </div>
+    <div class="field" data-req="criteria">
+      <label class="l">जोडीदार निवडताना काय-काय जुळायला हवं?</label>
+      <div class="chips" data-multi="criteria"></div>
+      <div class="err">किमान एक तरी निवडा</div>
+    </div>
+    <div class="field" data-req="edu_pref" id="eduPrefBox">
+      <label class="l">जोडीदाराचं शिक्षण कसं हवं?</label>
+      <div class="chips" data-single="edu_pref"></div>
+      <div class="err">कृपया निवडा</div>
+    </div>
+    <div class="field" data-req="age_gap" id="ageGapBox">
+      <label class="l">वयात किती वर्षांचा फरक चालेल?</label>
+      <div class="chips" data-single="age_gap"></div>
+      <div class="err">कृपया निवडा</div>
+    </div>
+  </section>
+
+  <!-- 5. photos & contact -->
+  <section>
+    <h2><span class="n">5</span>फोटो आणि संपर्क</h2>
+    <div class="note">📷 फोटो (3 पर्यंत) हा फॉर्म पाठवल्यानंतर bot च्या chat मध्ये पाठवायचे आहेत.</div>
+    <div class="field">
+      <label class="l">फोटो ग्रुपमध्ये सगळ्यांना दाखवायचे?</label>
+      <div class="chips" data-single="show_photos"></div>
+      <div class="hint">"नाही" निवडलं तर फोटो फक्त ग्रुप admin ला दिसतील</div>
+    </div>
+    <div class="field" data-req="contact_name">
+      <label class="l" for="contactName">संपर्कासाठी नाव</label>
+      <input type="text" id="contactName" maxlength="60" placeholder="उदा. सुनील देशमुख">
+      <div class="err">नाव लिहा</div>
+    </div>
+    <div class="field" data-req="contact_phone">
+      <label class="l" for="phone">संपर्कासाठी मोबाईल नंबर</label>
+      <input type="tel" id="phone" inputmode="numeric" maxlength="16" placeholder="98XXXXXXXX">
+      <div class="hint">हा नंबर ग्रुपमधल्या कार्डवर दिसेल</div>
+      <div class="err">10 अंकी मोबाईल नंबर लिहा</div>
+    </div>
+    <div class="field" data-req="consent">
+      <label class="check"><input type="checkbox" id="consent">
+        <span>मला मान्य आहे: ही माहिती (आणि मी परवानगी दिल्यास फोटो) ग्रुप admin ने मंजूर केल्यावर ग्रुपमधल्या सदस्यांना
+        कार्डच्या स्वरूपात दिसेल. ग्रुप admin माझी माहिती आणि जुळणारी स्थळं पाहू शकतो. <b>/delete</b> ने कधीही सगळं काढता येईल.</span></label>
+      <div class="err">पुढे जाण्यासाठी संमती आवश्यक आहे</div>
+    </div>
+  </section>
+</main>
+
+<div class="submit"><button id="send">✅ फॉर्म पाठवा</button></div>
+<dialog id="preview"><h3>Bot कडे हे जाईल (नमुना)</h3><pre id="previewText"></pre>
+  <form method="dialog" style="text-align:right"><button>ठीक आहे</button></form></dialog>
+
+<script>
+const OPT = {"filled_by": {"self": "स्वतः", "parents": "आई-वडील", "sibling": "भाऊ / बहीण", "other": "नातेवाईक / ओळखीचे"}, "education": {"10वी / 12वी": {"10वी": {"level": 1}, "12वी": {"level": 1}}, "डिप्लोमा / ITI": {"ITI": {"level": 2}, "Diploma (Engineering)": {"level": 2, "branches": ["Computer/IT", "Mechanical", "Civil", "Electrical", "E&TC/Electronics", "Chemical", "Instrumentation", "Automobile"]}, "इतर डिप्लोमा": {"level": 2}}, "इंजिनियरिंग": {"B.E. / B.Tech": {"level": 3, "branches": ["Computer/IT", "Mechanical", "Civil", "Electrical", "E&TC/Electronics", "Chemical", "Instrumentation", "Automobile"]}, "M.E. / M.Tech": {"level": 4, "branches": ["Computer/IT", "Mechanical", "Civil", "Electrical", "E&TC/Electronics", "Chemical", "Instrumentation", "Automobile"]}}, "मेडिकल": {"MBBS": {"level": 3}, "BAMS": {"level": 3}, "BHMS": {"level": 3}, "BDS": {"level": 3}, "B.Pharm": {"level": 3}, "Nursing": {"level": 3}, "Physiotherapy": {"level": 3}, "MD / MS": {"level": 4}, "M.Pharm": {"level": 4}}, "कॉमर्स": {"B.Com": {"level": 3}, "M.Com": {"level": 4}, "CA": {"level": 4}, "CS": {"level": 4}}, "सायन्स": {"B.Sc": {"level": 3}, "B.Sc (Agri)": {"level": 3}, "M.Sc": {"level": 4}}, "आर्ट्स": {"B.A.": {"level": 3}, "M.A.": {"level": 4}, "B.Ed / M.Ed": {"level": 3}}, "कॉम्प्युटर / मॅनेजमेंट": {"BCA": {"level": 3}, "BCS": {"level": 3}, "BBA": {"level": 3}, "MCA": {"level": 4}, "MCS": {"level": 4}, "MBA": {"level": 4}}, "कायदा": {"LLB": {"level": 3}, "LLM": {"level": 4}}, "PhD": {"level": 5}}, "profession": {"IT / सॉफ्टवेअर": ["Software Engineer", "Tester / QA", "Manager / Team Lead", "Support"], "सरकारी नोकरी": ["शिक्षक", "पोलीस", "बँक", "अधिकारी", "क्लार्क", "रेल्वे", "सैन्य"], "खाजगी नोकरी": ["इंजिनियर", "अकाउंटंट", "सेल्स / मार्केटिंग", "HR", "ऑफिस"], "बँक / फायनान्स": ["बँक", "CA / अकाउंट्स", "इन्शुरन्स", "शेअर मार्केट"], "डॉक्टर / मेडिकल": ["डॉक्टर", "डेंटिस्ट", "फार्मासिस्ट", "नर्स"], "शिक्षक / प्राध्यापक": null, "स्वतःचा व्यवसाय": ["दुकान", "उद्योग / फॅक्टरी", "सेवा व्यवसाय", "कन्सल्टिंग"], "शेती": null, "परदेशात नोकरी": null, "विद्यार्थी": null, "सध्या काम नाही": null}, "income": ["₹3 लाखांपर्यंत", "₹3–6 लाख", "₹6–10 लाख", "₹10–20 लाख", "₹20 लाखांपेक्षा जास्त"], "interests": ["वाचन", "प्रवास", "संगीत", "खेळ", "स्वयंपाक", "चित्रपट", "अध्यात्म / पूजा", "योग / फिटनेस", "समाजसेवा", "तंत्रज्ञान", "शेती / बागकाम", "नृत्य"], "criteria": {"kundali": ["कुंडली", 40], "education": ["शिक्षण", 20], "profession": ["व्यवसाय", 15], "age": ["वय", 15], "interests": ["आवडीनिवडी", 10]}, "edu_pref": {"any": "कोणतंही चालेल", "min_grad": "किमान पदवीधर", "ge_mine": "माझ्याइतकं किंवा जास्त", "same_field": "माझ्याच क्षेत्रातलं"}, "age_gap": {"2": "0–2 वर्षे", "5": "0–5 वर्षे", "7": "0–7 वर्षे", "99": "कितीही चालेल"}, "places": ["Abohar", "Adoni", "Agartala", "Agra", "Ahilyanagar", "Ahmedabad", "Aizawl", "Ajmer", "Akola", "Alandur", "Alappuzha", "Alwar", "Alīgarh", "Ambarnath", "Ambattur", "Ambāla", "Amravati", "Amritsar", "Amroha", "Anand", "Anantapur", "Anantnag", "Arrah", "Aurangabad", "Avadi", "Badlapur", "Bahadurgarh", "Baharampur", "Bahraigh", "Balasore", "Ballari", "Baranagar", "Barddhamān", "Bareilly", "Basirhat City", "Bathinda", "Batāla", "Beed", "Begusarai", "Belagavi", "Bengaluru", "Beāwar", "Bhadrāvati", "Bharatpur", "Bharūch", "Bhavnagar", "Bhayandar", "Bhetia", "Bhilai", "Bhilwara", "Bhimavaram", "Bhind", "Bhiwandi", "Bhiwāni", "Bhopal", "Bhubaneswar", "Bhuj", "Bhusawal", "Bhāgalpur", "Bhālswa Jahangirpur", "Bhātpāra", "Bidar", "Bihār Sharīf", "Bikaner", "Bilimora", "Bilāspur", "Bokāro", "Borivli", "Brahmapur", "Budaun", "Bulandshahr", "Burhānpur", "Burāri", "Bāli", "Bālurghāt", "Bānda", "Bānkura", "Bārākpur", "Bārāsat", "Chandannagar", "Chandigarh", "Chas", "Chennai", "Chhatarpur", "Chhindwāra", "Chitradurga", "Chittoor", "Chānda", "Chāpra", "Coimbatore", "Cuddalore", "Cuttack", "Dalūpura", "Damoh", "Darbhanga", "Davangere", "Dehradun", "Delhi", "Deoghar", "Deoli", "Dewas", "Dhanbad", "Dhule", "Dhārāvi", "Dibrugarh", "Dimāpur", "Dinapore", "Dinapur Nizamat", "Dindigul", "Dombivali", "Durg", "Durgapur", "Eluru", "Erode", "Etāwah", "Faridabad", "Farrukhābād", "Fatehpur", "Fyzābād", "Fīrozābād", "Gadag", "Gadag-Betageri", "Gajuwaka", "Gandhinagar", "Gaya", "Ghāziābād", "Godhra", "Gorakhpur", "Greater Noida", "Guna", "Gundupālaiyam", "Guntur", "Gurugram", "Guwahati", "Gwalior", "Gyānpur", "Gāndhīdhām", "Haldia", "Haldwani", "Hanumāngarh", "Haridwar", "Hashtsāl", "Hassan", "Hazāribāgh", "Hindupur", "Hisar", "Hosapete", "Hoshiārpur", "Hosūr", "Howrah", "Hubballi", "Hugli", "Hyderabad", "Hābra", "Hājīpur", "Hāpur", "Ichalkaranji", "Imphal", "Indore", "Jabalpur", "Jaigaon", "Jaipur", "Jalandhar", "Jalgaon", "Jammu", "Jamnagar", "Jamshedpur", "Jaunpur", "Jhānsi", "Jodhpur", "Jājmau", "Jālna", "Jāmuria", "Jīnd", "Jūnāgadh", "Kadapa", "Kaithal", "Kalaburagi", "Kallakurichi", "Kalol", "Kalyān", "Kanayannur", "Kanchipuram", "Kanpur", "Karnāl", "Karol Bāgh", "Karur", "Karāwalnagar", "Karīmnagar", "Katihar", "Khammam", "Khandwa", "Kharagpur", "Kirāri Sulemānnagar", "Kishangarh", "Kochi", "Kolhāpur", "Kolkata", "Kollam", "Kolār", "Korba", "Kota", "Kozhikode", "Krishnanagar", "Kukatpally", "Kulti", "Kumarapalayam", "Kumbakonam", "Kurnool", "Kushinagar", "Kākināda", "Kāmārhāti", "Kānchrāpāra", "Kāraikkudi", "Lakhīmpur", "Lal Bahadur Nagar", "Latur", "Loni", "Lucknow", "Ludhiana", "Machilīpatnam", "Madanapalle", "Madhurampur Dehri", "Madhyamgram", "Madurai", "Mahbūbnagar", "Maheshtala", "Mahesāna", "Malda", "Malegaon", "Malkajgiri", "Mandsaur", "Mandya", "Mangaluru", "Mango", "Mathura", "Mau", "Medinīpur", "Meerut", "Mirzāpur", "Moga", "Mohali", "Morena", "Morvi", "Morādābād", "Mulugu", "Mumbai", "Munger", "Murwāra", "Muzaffarnagar", "Muzaffarpur", "Mysuru", "Māler Kotla", "Nadiād", "Nagpur", "Naihāti", "Najafgarh", "Nalgonda", "Nanded", "Nandyāl", "Narela", "Nashik", "Navi Mumbai", "Navsari", "Nellore", "New Delhi", "Neyveli", "Nizāmābād", "Noida", "Nowrangapur", "Nāgercoil", "Nāngloi Jāt", "Ongole", "Ooty", "Orai", "Pallāvaram", "Panchkula", "Panipat", "Panvel", "Parbhani", "Pathānkot", "Patiāla", "Patna", "Phusro", "Pimpri", "Pimpri-Chinchwad", "Porbandar", "Prayagraj", "Proddatūr", "Puducherry", "Pune", "Punāsa", "Puri", "Purnia", "Pālanpur", "Pāli", "Pānihāti", "Pātan", "Quthbullapur", "Raebareli", "Raigarh", "Raipur", "Rajamahendravaram", "Rajpur Sonarpur", "Ramagundam", "Ranchi", "Rasapūdipalem", "Ratlām", "Raurkela Industrial Township", "Rewa", "Rewāri", "Robertsonpet", "Rohini", "Rohtak", "Rourkela", "Rudrapur", "Rāichūr", "Rāiganj", "Rāj-Nāndgaon", "Rājkot", "Rāmgundam", "Rāmpur", "Rāniganj", "Rānipet", "Saharsa", "Sahāranpur", "Salem", "Sambalpur", "Sambhal", "Sasarām", "Satna", "Saugor", "Secunderabad", "Serilingampalle", "Shahuwadi", "Shillong", "Shimla", "Shivaji Nagar", "Shivamogga", "Shivpuri", "Sholapur", "Shrīrāmpur", "Shyamnagar", "Shāhjānpur", "Shāntipur", "Silchar", "Siliguri", "Singrauli", "Sirsa", "Sivakasi", "Siwān", "Sonīpat", "Sri Ganganagar", "Srikakulam", "Srinagar", "Sultan Pur Majra", "Surat", "Surendranagar", "Sāngli", "Sīkar", "Sītāpur", "Sūjāngarh", "Tambaram", "Teni", "Thanjavur", "Thenali", "Thiruvananthapuram", "Thoothukudi", "Thrissur", "Thāne", "Thānesar", "Tiruchirappalli", "Tirunelveli", "Tirupati", "Tiruppur", "Tiruvannamalai", "Tiruvottiyūr", "Tonk", "Tumkūr", "Udaipur", "Udupi", "Ujjain", "Ulhasnagar", "Uluberiya", "Unnāo", "Vadodara", "Valsād", "Vapi", "Varanasi", "Vellore", "Verāval", "Vidisha", "Vijayapura", "Vijayawada", "Virār", "Visakhapatnam", "Vizianagaram", "Warangal", "Yamuna Nagar", "Āsansol"]};
+const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
+const $ = (id) => document.getElementById(id);
+const state = { filled_by: null, gender: null, interests: [], criteria: Object.keys(OPT.criteria),
+                edu_pref: null, age_gap: null, show_photos: "1" };
+
+if (tg) { document.body.classList.add("in-tg"); document.documentElement.dataset.tg = "1"; tg.ready(); tg.expand(); }
+
+// ---------- chips
+function chips(el, items, key, multi) {
+  el.innerHTML = "";
+  for (const [val, label] of items) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = label; b.dataset.val = val;
+    b.onclick = () => {
+      if (multi) {
+        const arr = state[key], i = arr.indexOf(val);
+        i >= 0 ? arr.splice(i, 1) : arr.push(val);
+      } else state[key] = val;
+      paintChips(); update();
+      if (tg) tg.HapticFeedback.selectionChanged();
+    };
+    el.appendChild(b);
+  }
+}
+function paintChips() {
+  document.querySelectorAll("[data-single],[data-multi]").forEach(el => {
+    const key = el.dataset.single || el.dataset.multi, v = state[key];
+    el.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", Array.isArray(v) ? v.includes(c.dataset.val) : v === c.dataset.val));
+  });
+}
+chips(document.querySelector('[data-single=filled_by]'), Object.entries(OPT.filled_by), "filled_by");
+chips(document.querySelector('[data-single=gender]'), [["M", "👨 मुलगा"], ["F", "👩 मुलगी"]], "gender");
+chips(document.querySelector('[data-multi=interests]'), OPT.interests.map(x => [x, x]), "interests", true);
+chips(document.querySelector('[data-multi=criteria]'), Object.entries(OPT.criteria).map(([k, v]) => [k, v[0]]), "criteria", true);
+chips(document.querySelector('[data-single=edu_pref]'), Object.entries(OPT.edu_pref), "edu_pref");
+chips(document.querySelector('[data-single=age_gap]'), Object.entries(OPT.age_gap), "age_gap");
+chips(document.querySelector('[data-single=show_photos]'), [["1", "हो, ग्रुपमध्ये दाखवा"], ["0", "नाही, फक्त admin ला"]], "show_photos");
+
+// ---------- selects (tree lists from options.py)
+function fill(sel, labels, first) {
+  sel.innerHTML = `<option value="">${first}</option>` + labels.map(l => `<option>${l}</option>`).join("") +
+                  `<option value="__other">✏️ इतर (लिहा)</option>`;
+}
+function children(node) {
+  if (node && typeof node === "object" && !Array.isArray(node) && !("level" in node)) return Object.keys(node);
+  if (node && node.branches) return node.branches;
+  if (Array.isArray(node)) return node;
+  return [];
+}
+function cascade(root, sels, other, label) {
+  fill(sels[0], Object.keys(root), label);
+  sels.forEach((s, i) => s.onchange = () => {
+    for (let j = i + 1; j < sels.length; j++) sels[j].classList.add("hidden");
+    other.classList.toggle("hidden", s.value !== "__other");
+    if (s.value && s.value !== "__other" && i + 1 < sels.length) {
+      let node = root;
+      for (let k = 0; k <= i; k++) node = node && !Array.isArray(node) && !node.branches ? node[sels[k].value] : null;
+      const kids = children(node);
+      if (kids.length) { fill(sels[i + 1], kids, "निवडा…"); sels[i + 1].classList.remove("hidden"); }
+    }
+    update();
+  });
+  other.oninput = update;
+}
+cascade(OPT.education, [$("edu1"), $("edu2"), $("edu3")], $("eduOther"), "क्षेत्र निवडा…");
+cascade(OPT.profession, [$("prof1"), $("prof2")], $("profOther"), "क्षेत्र निवडा…");
+$("income").innerHTML = `<option value="">— सांगायचं नाही / नंतर —</option>` + OPT.income.map(x => `<option>${x}</option>`).join("");
+$("places").innerHTML = OPT.places.map(p => `<option value="${p}">`).join("");
+
+// ---------- dates: nobody younger than 18
+const today = new Date(), maxDob = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+$("dob").max = maxDob.toISOString().slice(0, 10); $("dob").min = "1940-01-01";
+$("tobUnknown").onchange = () => { $("tob").disabled = $("tobUnknown").checked; update(); };
+
+// ---------- words follow who fills it
+function subj(e) {
+  if (state.filled_by === "self") return {e: "तुमचे", i: "तुमची", a: "तुमचा"}[e];
+  if (!state.gender) return "";
+  return (state.gender === "M" ? "मुला" : "मुली") + {e: "चे", i: "ची", a: "चा"}[e];
+}
+
+// ---------- collect + validate
+function pathOf(sels, other) {
+  const p = [];
+  for (const s of sels) { if (s.classList.contains("hidden") || !s.value) break;
+    if (s.value === "__other") { if (other.value.trim()) p.push(other.value.trim()); return {path: p, other: true}; }
+    p.push(s.value); }
+  return {path: p, other: false};
+}
+function leafDone(root, sels) {  // the chosen item has no further list to choose from
+  let node = root;
+  for (const s of sels) { if (s.classList.contains("hidden")) break; if (!s.value) return false;
+    if (s.value === "__other") return true;
+    node = node && !Array.isArray(node) && !node.branches ? node[s.value] : null; }
+  return children(node).length === 0;
+}
+function phoneOk(v) { let d = v.replace(/\D/g, ""); if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  if (d.length === 11 && d.startsWith("0")) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : null; }
+
+function collect() {
+  const edu = pathOf([$("edu1"), $("edu2"), $("edu3")], $("eduOther"));
+  const prof = pathOf([$("prof1"), $("prof2")], $("profOther"));
+  return {
+    filled_by: state.filled_by, gender: state.gender, name: $("name").value.trim(),
+    dob: $("dob").value, tob: $("tobUnknown").checked ? "12:00" : $("tob").value, tob_unknown: $("tobUnknown").checked,
+    place: $("place").value.trim(), education: edu, profession: prof, income: $("income").value || null,
+    interests: state.interests, criteria: state.criteria, edu_pref: state.edu_pref, age_gap: state.age_gap,
+    show_photos: state.show_photos === "1", contact_name: $("contactName").value.trim(),
+    contact_phone: phoneOk($("phone").value) || $("phone").value.trim(),
+    consent: $("consent").checked,
+  };
+}
+function problems(d) {
+  const bad = new Set();
+  if (!d.filled_by) bad.add("filled_by");
+  if (!d.gender) bad.add("gender");
+  if (d.name.length < 2) bad.add("name");
+  if (!d.dob || d.dob > $("dob").max || d.dob < $("dob").min) bad.add("dob");
+  if (!d.tob_unknown && !d.tob) bad.add("tob");
+  if (d.place.length < 2) bad.add("place");
+  if (!d.education.path.length || !(d.education.other || leafDone(OPT.education, [$("edu1"), $("edu2"), $("edu3")]))) bad.add("education");
+  if (!d.profession.path.length || !(d.profession.other || leafDone(OPT.profession, [$("prof1"), $("prof2")]))) bad.add("profession");
+  if (!d.criteria.length) bad.add("criteria");
+  if (d.criteria.includes("education") && !d.edu_pref) bad.add("edu_pref");
+  if (d.criteria.includes("age") && !d.age_gap) bad.add("age_gap");
+  if (d.contact_name.length < 2) bad.add("contact_name");
+  if (!phoneOk($("phone").value)) bad.add("contact_phone");
+  if (!$("consent").checked) bad.add("consent");
+  return bad;
+}
+
+let tried = false;
+function update() {
+  const s = subj("e");
+  $("nameLabel").textContent = s ? `${s} पूर्ण नाव` : "पूर्ण नाव";
+  $("genderLabel").textContent = state.filled_by === "self" ? "तुम्ही" : "स्थळ";
+  $("eduPrefBox").classList.toggle("hidden", !state.criteria.includes("education"));
+  $("ageGapBox").classList.toggle("hidden", !state.criteria.includes("age"));
+  const d = collect(), bad = problems(d);
+  const total = document.querySelectorAll("[data-req]:not(.hidden)").length;
+  const done = [...document.querySelectorAll("[data-req]:not(.hidden)")].filter(f => !bad.has(f.dataset.req)).length;
+  const pct = Math.round(done / total * 100);
+  $("progress").style.width = pct + "%"; $("progressText").textContent = pct + "%";
+  if (tried) document.querySelectorAll("[data-req]").forEach(f => f.classList.toggle("bad", bad.has(f.dataset.req)));
+  if (tg) { tg.MainButton.setText(bad.size ? `अजून ${bad.size} प्रश्न बाकी` : "✅ फॉर्म पाठवा");
+            tg.MainButton.color = bad.size ? "#9e9e9e" : (tg.themeParams.button_color || "#8a2432"); }
+  return bad;
+}
+document.querySelectorAll("input").forEach(i => i.addEventListener("input", update));
+
+function send() {
+  tried = true;
+  const bad = update();
+  if (bad.size) {
+    const first = document.querySelector(`[data-req="${[...bad][0]}"]`);
+    first.scrollIntoView({behavior: "smooth", block: "center"});
+    if (tg) tg.HapticFeedback.notificationOccurred("error");
+    return;
+  }
+  const d = collect();
+  const payload = JSON.stringify({v: 1, form: d});
+  if (tg) { tg.HapticFeedback.notificationOccurred("success"); tg.sendData(payload); }   // the bot receives it
+  else { $("previewText").textContent = JSON.stringify(d, null, 2); $("preview").showModal(); }
+}
+$("send").onclick = send;
+if (tg) { tg.MainButton.show(); tg.MainButton.onClick(send); }
+paintChips(); update();
+</script>
+</body>
+</html>
