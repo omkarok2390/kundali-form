@@ -60,7 +60,8 @@
     display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 4px; }
   .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
   .chip.on::before { content: "✓ "; }
-  .check { display: flex; align-items: flex-start; flex-wrap: wrap; font-size: 14px; }
+  .check { display: flex; align-items: flex-start; font-size: 14px; }
+  .check > span:not(.hint) { flex: 1; min-width: 0; }
   .check input { margin-right: 10px !important; }
   .check .hint { margin: 2px 0 0 6px; }
   .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
