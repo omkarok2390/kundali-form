@@ -53,6 +53,8 @@
     background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
   input:focus, select:focus { border-color: var(--accent); }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row2 .field { display: flex; flex-direction: column; }
+  .row2 label.l { flex: 1; }  /* a two-line label on one side keeps both boxes level */
   .chips { display: flex; flex-wrap: wrap; margin-bottom: -8px; }
   .chips .chip { margin: 0 8px 8px 0; }
   .chip { border: 1.5px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px;
@@ -121,6 +123,7 @@
     <div class="field" data-req="name">
       <label class="l" for="name" id="nameLabel">पूर्ण नाव</label>
       <input type="text" id="name" maxlength="60" autocomplete="name" placeholder="उदा. राहुल सुनील देशमुख">
+      <div class="hint hidden" id="nameHint">ज्याच्यासाठी स्थळ शोधताय त्याचं नाव — फॉर्म भरणाऱ्याचं नाही</div>
       <div class="err">नाव किमान 2 अक्षरांचं हवं</div>
     </div>
   </section>
@@ -130,12 +133,12 @@
     <h2><span class="n">2</span>जन्मतपशील <small style="font-weight:400;color:var(--hint)">(कुंडलीसाठी)</small></h2>
     <div class="row2">
       <div class="field" data-req="dob">
-        <label class="l" for="dob">जन्मतारीख</label>
+        <label class="l" for="dob" id="dobLabel">जन्मतारीख</label>
         <input type="date" id="dob">
         <div class="err">तारीख निवडा (वय किमान 18)</div>
       </div>
       <div class="field" data-req="tob">
-        <label class="l" for="tob">जन्मवेळ</label>
+        <label class="l" for="tob" id="tobLabel">जन्मवेळ</label>
         <input type="time" id="tob">
         <div class="err">वेळ निवडा</div>
       </div>
@@ -144,7 +147,7 @@
       <label class="check"><input type="checkbox" id="tobUnknown"> जन्मवेळ माहीत नाही <span class="hint">(चंद्र कुंडली बनेल)</span></label>
     </div>
     <div class="field" data-req="place">
-      <label class="l" for="place">जन्मठिकाण <small>(गाव / शहर)</small></label>
+      <label class="l" for="place"><span id="placeLabel">जन्मठिकाण</span> <small>(गाव / शहर)</small></label>
       <input type="text" id="place" list="places" placeholder="उदा. Pune किंवा पुणे" autocomplete="off">
       <datalist id="places"></datalist>
       <div class="hint">गाव यादीत नसेल तर जवळच्या तालुक्याचं / शहराचं नाव लिहा</div>
@@ -317,10 +320,11 @@ $("dob").max = ymd(maxDob); $("dob").min = "1940-01-01";
 $("tobUnknown").onchange = () => { $("tob").disabled = $("tobUnknown").checked; update(); };
 
 // ---------- words follow who fills it
-function subj(e) {
-  if (state.filled_by === "self") return {e: "तुमचे", i: "तुमची", a: "तुमचा"}[e];
-  if (!state.gender) return "";
-  return (state.gender === "M" ? "मुला" : "मुली") + {e: "चे", i: "ची", a: "चा"}[e];
+function subj(e) {  // whose details: the person the match is for, never the one filling the form
+  const end = {e: "चे", i: "ची", a: "चा"}[e];
+  if (state.filled_by === "self") return "तुम" + end;
+  if (!state.gender) return `मुला${end} / मुली${end}`;
+  return (state.gender === "M" ? "मुला" : "मुली") + end;
 }
 
 // ---------- collect + validate
@@ -375,9 +379,12 @@ function problems(d) {
 
 let tried = false;
 function update() {
-  const s = subj("e");
-  $("nameLabel").textContent = s ? `${s} पूर्ण नाव` : "पूर्ण नाव";
-  $("genderLabel").textContent = state.filled_by === "self" ? "तुम्ही" : "स्थळ";
+  $("nameLabel").textContent = `${subj("e")} पूर्ण नाव`;
+  $("dobLabel").textContent = `${subj("i")} जन्मतारीख`;
+  $("tobLabel").textContent = `${subj("i")} जन्मवेळ`;
+  $("placeLabel").textContent = `${subj("e")} जन्मठिकाण`;
+  $("nameHint").classList.toggle("hidden", !state.filled_by || state.filled_by === "self");
+  $("genderLabel").textContent = state.filled_by === "self" ? "तुम्ही" : "मुलगा की मुलगी?";
   $("eduPrefBox").classList.toggle("hidden", !state.criteria.includes("education"));
   $("ageGapBox").classList.toggle("hidden", !state.criteria.includes("age"));
   const d = collect(), bad = problems(d);
