@@ -73,10 +73,18 @@
     background: var(--accent); color: var(--accent-text); display: flex; align-items: center; justify-content: center; }
   body.in-tg .submit { display: none; } /* inside Telegram the big bottom button is Telegram's own */
   dialog { border: 0; border-radius: 16px; max-width: 92vw; width: 480px; background: var(--card); color: var(--text); }
-  dialog pre { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 10px; border-radius: 10px;
-    max-height: 50vh; overflow: auto; }
-  dialog button { font: inherit; border: 0; border-radius: 10px; padding: 10px 16px; background: var(--accent);
-    color: var(--accent-text); }
+  dialog { padding: 14px; }
+  dialog h3 { margin: 0 0 10px; font-size: 17px; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .sum { background: var(--bg); border-radius: 12px; padding: 4px 12px; max-height: 62vh; overflow: auto; }
+  .sum div { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+  .sum div:last-child { border-bottom: 0; }
+  .sum b { flex: 0 0 auto; font-weight: 600; }
+  .sum span { overflow-wrap: anywhere; }
+  .dbtn { display: flex; gap: 10px; margin-top: 12px; }
+  dialog button { flex: 1; font: inherit; font-weight: 700; border: 0; border-radius: 12px; min-height: 48px;
+    padding: 0 12px; background: var(--accent); color: var(--accent-text); }
+  dialog button.ghost { background: var(--bg); color: var(--text); border: 1.5px solid var(--line); }
 </style>
 </head>
 <body>
@@ -212,8 +220,10 @@
 </main>
 
 <div class="submit"><button id="send">✅ फॉर्म पाठवा</button></div>
-<dialog id="preview"><h3>Bot कडे हे जाईल (नमुना)</h3><pre id="previewText"></pre>
-  <form method="dialog" style="text-align:right"><button>ठीक आहे</button></form></dialog>
+<dialog id="preview"><h3>कृपया माहिती तपासा</h3><div id="previewText" class="sum"></div>
+  <div class="dbtn"><button type="button" id="editBtn" class="ghost">✏️ बदल करा</button>
+  <button type="button" id="okBtn">✅ पाठवा</button></div>
+  <div id="notTg" class="hint hidden">हा फॉर्म Telegram मधून उघडला तरच bot कडे जातो.</div></dialog>
 
 <script>
 const OPT = {"filled_by": {"self": "स्वतः", "parents": "आई-वडील", "sibling": "भाऊ / बहीण", "other": "नातेवाईक / ओळखीचे"}, "education": {"10वी / 12वी": {"10वी": {"level": 1}, "12वी": {"level": 1}}, "डिप्लोमा / ITI": {"ITI": {"level": 2}, "Diploma (Engineering)": {"level": 2, "branches": ["Computer/IT", "Mechanical", "Civil", "Electrical", "E&TC/Electronics", "Chemical", "Instrumentation", "Automobile"]}, "इतर डिप्लोमा": {"level": 2}}, "इंजिनियरिंग": {"B.E. / B.Tech": {"level": 3, "branches": ["Computer/IT", "Mechanical", "Civil", "Electrical", "E&TC/Electronics", "Chemical", "Instrumentation", "Automobile"]}, "M.E. / M.Tech": {"level": 4, "branches": ["Computer/IT", "Mechanical", "Civil", "Electrical", "E&TC/Electronics", "Chemical", "Instrumentation", "Automobile"]}}, "मेडिकल": {"MBBS": {"level": 3}, "BAMS": {"level": 3}, "BHMS": {"level": 3}, "BDS": {"level": 3}, "B.Pharm": {"level": 3}, "Nursing": {"level": 3}, "Physiotherapy": {"level": 3}, "MD / MS": {"level": 4}, "M.Pharm": {"level": 4}}, "कॉमर्स": {"B.Com": {"level": 3}, "M.Com": {"level": 4}, "CA": {"level": 4}, "CS": {"level": 4}}, "सायन्स": {"B.Sc": {"level": 3}, "B.Sc (Agri)": {"level": 3}, "M.Sc": {"level": 4}}, "आर्ट्स": {"B.A.": {"level": 3}, "M.A.": {"level": 4}, "B.Ed / M.Ed": {"level": 3}}, "कॉम्प्युटर / मॅनेजमेंट": {"BCA": {"level": 3}, "BCS": {"level": 3}, "BBA": {"level": 3}, "MCA": {"level": 4}, "MCS": {"level": 4}, "MBA": {"level": 4}}, "कायदा": {"LLB": {"level": 3}, "LLM": {"level": 4}}, "PhD": {"level": 5}}, "profession": {"IT / सॉफ्टवेअर": ["Software Engineer", "Tester / QA", "Manager / Team Lead", "Support"], "सरकारी नोकरी": ["शिक्षक", "पोलीस", "बँक", "अधिकारी", "क्लार्क", "रेल्वे", "सैन्य"], "खाजगी नोकरी": ["इंजिनियर", "अकाउंटंट", "सेल्स / मार्केटिंग", "HR", "ऑफिस"], "बँक / फायनान्स": ["बँक", "CA / अकाउंट्स", "इन्शुरन्स", "शेअर मार्केट"], "डॉक्टर / मेडिकल": ["डॉक्टर", "डेंटिस्ट", "फार्मासिस्ट", "नर्स"], "शिक्षक / प्राध्यापक": null, "स्वतःचा व्यवसाय": ["दुकान", "उद्योग / फॅक्टरी", "सेवा व्यवसाय", "कन्सल्टिंग"], "शेती": null, "परदेशात नोकरी": null, "विद्यार्थी": null, "सध्या काम नाही": null}, "income": ["₹3 लाखांपर्यंत", "₹3–6 लाख", "₹6–10 लाख", "₹10–20 लाख", "₹20 लाखांपेक्षा जास्त"], "interests": ["वाचन", "प्रवास", "संगीत", "खेळ", "स्वयंपाक", "चित्रपट", "अध्यात्म / पूजा", "योग / फिटनेस", "समाजसेवा", "तंत्रज्ञान", "शेती / बागकाम", "नृत्य"], "criteria": {"kundali": ["कुंडली", 40], "education": ["शिक्षण", 20], "profession": ["व्यवसाय", 15], "age": ["वय", 15], "interests": ["आवडीनिवडी", 10]}, "edu_pref": {"any": "कोणतंही चालेल", "min_grad": "किमान पदवीधर", "ge_mine": "माझ्याइतकं किंवा जास्त", "same_field": "माझ्याच क्षेत्रातलं"}, "age_gap": {"2": "0–2 वर्षे", "5": "0–5 वर्षे", "7": "0–7 वर्षे", "99": "कितीही चालेल"}, "places": ["Abohar", "Adoni", "Agartala", "Agra", "Ahilyanagar", "Ahmedabad", "Aizawl", "Ajmer", "Akola", "Alandur", "Alappuzha", "Alwar", "Alīgarh", "Ambarnath", "Ambattur", "Ambāla", "Amravati", "Amritsar", "Amroha", "Anand", "Anantapur", "Anantnag", "Arrah", "Aurangabad", "Avadi", "Badlapur", "Bahadurgarh", "Baharampur", "Bahraigh", "Balasore", "Ballari", "Baranagar", "Barddhamān", "Bareilly", "Basirhat City", "Bathinda", "Batāla", "Beed", "Begusarai", "Belagavi", "Bengaluru", "Beāwar", "Bhadrāvati", "Bharatpur", "Bharūch", "Bhavnagar", "Bhayandar", "Bhetia", "Bhilai", "Bhilwara", "Bhimavaram", "Bhind", "Bhiwandi", "Bhiwāni", "Bhopal", "Bhubaneswar", "Bhuj", "Bhusawal", "Bhāgalpur", "Bhālswa Jahangirpur", "Bhātpāra", "Bidar", "Bihār Sharīf", "Bikaner", "Bilimora", "Bilāspur", "Bokāro", "Borivli", "Brahmapur", "Budaun", "Bulandshahr", "Burhānpur", "Burāri", "Bāli", "Bālurghāt", "Bānda", "Bānkura", "Bārākpur", "Bārāsat", "Chandannagar", "Chandigarh", "Chas", "Chennai", "Chhatarpur", "Chhindwāra", "Chitradurga", "Chittoor", "Chānda", "Chāpra", "Coimbatore", "Cuddalore", "Cuttack", "Dalūpura", "Damoh", "Darbhanga", "Davangere", "Dehradun", "Delhi", "Deoghar", "Deoli", "Dewas", "Dhanbad", "Dhule", "Dhārāvi", "Dibrugarh", "Dimāpur", "Dinapore", "Dinapur Nizamat", "Dindigul", "Dombivali", "Durg", "Durgapur", "Eluru", "Erode", "Etāwah", "Faridabad", "Farrukhābād", "Fatehpur", "Fyzābād", "Fīrozābād", "Gadag", "Gadag-Betageri", "Gajuwaka", "Gandhinagar", "Gaya", "Ghāziābād", "Godhra", "Gorakhpur", "Greater Noida", "Guna", "Gundupālaiyam", "Guntur", "Gurugram", "Guwahati", "Gwalior", "Gyānpur", "Gāndhīdhām", "Haldia", "Haldwani", "Hanumāngarh", "Haridwar", "Hashtsāl", "Hassan", "Hazāribāgh", "Hindupur", "Hisar", "Hosapete", "Hoshiārpur", "Hosūr", "Howrah", "Hubballi", "Hugli", "Hyderabad", "Hābra", "Hājīpur", "Hāpur", "Ichalkaranji", "Imphal", "Indore", "Jabalpur", "Jaigaon", "Jaipur", "Jalandhar", "Jalgaon", "Jammu", "Jamnagar", "Jamshedpur", "Jaunpur", "Jhānsi", "Jodhpur", "Jājmau", "Jālna", "Jāmuria", "Jīnd", "Jūnāgadh", "Kadapa", "Kaithal", "Kalaburagi", "Kallakurichi", "Kalol", "Kalyān", "Kanayannur", "Kanchipuram", "Kanpur", "Karnāl", "Karol Bāgh", "Karur", "Karāwalnagar", "Karīmnagar", "Katihar", "Khammam", "Khandwa", "Kharagpur", "Kirāri Sulemānnagar", "Kishangarh", "Kochi", "Kolhāpur", "Kolkata", "Kollam", "Kolār", "Korba", "Kota", "Kozhikode", "Krishnanagar", "Kukatpally", "Kulti", "Kumarapalayam", "Kumbakonam", "Kurnool", "Kushinagar", "Kākināda", "Kāmārhāti", "Kānchrāpāra", "Kāraikkudi", "Lakhīmpur", "Lal Bahadur Nagar", "Latur", "Loni", "Lucknow", "Ludhiana", "Machilīpatnam", "Madanapalle", "Madhurampur Dehri", "Madhyamgram", "Madurai", "Mahbūbnagar", "Maheshtala", "Mahesāna", "Malda", "Malegaon", "Malkajgiri", "Mandsaur", "Mandya", "Mangaluru", "Mango", "Mathura", "Mau", "Medinīpur", "Meerut", "Mirzāpur", "Moga", "Mohali", "Morena", "Morvi", "Morādābād", "Mulugu", "Mumbai", "Munger", "Murwāra", "Muzaffarnagar", "Muzaffarpur", "Mysuru", "Māler Kotla", "Nadiād", "Nagpur", "Naihāti", "Najafgarh", "Nalgonda", "Nanded", "Nandyāl", "Narela", "Nashik", "Navi Mumbai", "Navsari", "Nellore", "New Delhi", "Neyveli", "Nizāmābād", "Noida", "Nowrangapur", "Nāgercoil", "Nāngloi Jāt", "Ongole", "Ooty", "Orai", "Pallāvaram", "Panchkula", "Panipat", "Panvel", "Parbhani", "Pathānkot", "Patiāla", "Patna", "Phusro", "Pimpri", "Pimpri-Chinchwad", "Porbandar", "Prayagraj", "Proddatūr", "Puducherry", "Pune", "Punāsa", "Puri", "Purnia", "Pālanpur", "Pāli", "Pānihāti", "Pātan", "Quthbullapur", "Raebareli", "Raigarh", "Raipur", "Rajamahendravaram", "Rajpur Sonarpur", "Ramagundam", "Ranchi", "Rasapūdipalem", "Ratlām", "Raurkela Industrial Township", "Rewa", "Rewāri", "Robertsonpet", "Rohini", "Rohtak", "Rourkela", "Rudrapur", "Rāichūr", "Rāiganj", "Rāj-Nāndgaon", "Rājkot", "Rāmgundam", "Rāmpur", "Rāniganj", "Rānipet", "Saharsa", "Sahāranpur", "Salem", "Sambalpur", "Sambhal", "Sasarām", "Satna", "Saugor", "Secunderabad", "Serilingampalle", "Shahuwadi", "Shillong", "Shimla", "Shivaji Nagar", "Shivamogga", "Shivpuri", "Sholapur", "Shrīrāmpur", "Shyamnagar", "Shāhjānpur", "Shāntipur", "Silchar", "Siliguri", "Singrauli", "Sirsa", "Sivakasi", "Siwān", "Sonīpat", "Sri Ganganagar", "Srikakulam", "Srinagar", "Sultan Pur Majra", "Surat", "Surendranagar", "Sāngli", "Sīkar", "Sītāpur", "Sūjāngarh", "Tambaram", "Teni", "Thanjavur", "Thenali", "Thiruvananthapuram", "Thoothukudi", "Thrissur", "Thāne", "Thānesar", "Tiruchirappalli", "Tirunelveli", "Tirupati", "Tiruppur", "Tiruvannamalai", "Tiruvottiyūr", "Tonk", "Tumkūr", "Udaipur", "Udupi", "Ujjain", "Ulhasnagar", "Uluberiya", "Unnāo", "Vadodara", "Valsād", "Vapi", "Varanasi", "Vellore", "Verāval", "Vidisha", "Vijayapura", "Vijayawada", "Virār", "Visakhapatnam", "Vizianagaram", "Warangal", "Yamuna Nagar", "Āsansol"]};
@@ -378,11 +388,49 @@ function send() {
     if (tg) tg.HapticFeedback.notificationOccurred("error");
     return;
   }
+  showSummary(collect());   // first a readable check, then "✅ पाठवा" really sends
+}
+
+// ---------- the readable check before sending (no JSON for people)
+const MONTHS = ["जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"];
+function niceDate(s) { const [y, m, d] = s.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; }
+function niceTime(s) {
+  const [h, m] = s.split(":").map(Number);
+  const part = h < 4 ? "रात्री" : h < 6 ? "पहाटे" : h < 12 ? "सकाळी" : h < 16 ? "दुपारी" : h < 20 ? "संध्याकाळी" : "रात्री";
+  return `${part} ${h % 12 || 12}:${String(m).padStart(2, "0")}`;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function showSummary(d) {
+  const crit = d.criteria.map(k => (OPT.criteria[k] || [k])[0]).join(", ");
+  const rows = [
+    ["📝 फॉर्म भरणारे", OPT.filled_by[d.filled_by]],
+    [d.gender === "M" ? "👨 मुलगा" : "👩 मुलगी", d.name],
+    ["📅 जन्म", `${niceDate(d.dob)}, ${d.tob_unknown ? "वेळ माहीत नाही" : niceTime(d.tob)}`],
+    ["📍 जन्मठिकाण", d.place],
+    ["🎓 शिक्षण", d.education.path.join(" — ")],
+    ["💼 व्यवसाय", d.profession.path.join(" — ")],
+    ["💰 उत्पन्न", d.income || "सांगायचं नाही"],
+    ["🎨 आवडी", d.interests.length ? d.interests.join(", ") : "—"],
+    ["🔍 जुळायला हवं", crit],
+  ];
+  if (d.criteria.includes("education")) rows.push(["🎓 जोडीदाराचं शिक्षण", OPT.edu_pref[d.edu_pref]]);
+  if (d.criteria.includes("age")) rows.push(["⏳ वयातला फरक", OPT.age_gap[d.age_gap]]);
+  rows.push(["📷 फोटो", d.show_photos ? "ग्रुपमध्ये दाखवा" : "फक्त admin ला"],
+            ["📞 संपर्क", `${d.contact_name} — ${d.contact_phone}`]);
+  $("previewText").innerHTML = rows.map(([k, v]) => `<div><b>${k}:</b><span>${esc(v)}</span></div>`).join("");
+  $("notTg").classList.toggle("hidden", !!tg);
+  if (tg) tg.MainButton.hide();   // the two buttons in the box decide now
+  $("preview").showModal();
+}
+function closeSummary() { $("preview").close(); }
+$("preview").addEventListener("close", () => { if (tg) tg.MainButton.show(); });
+$("editBtn").onclick = closeSummary;
+$("okBtn").onclick = () => {
   const d = collect();
   const payload = JSON.stringify({v: 1, a: new URLSearchParams(location.search).get("a") || "", form: d});
   if (tg) { tg.HapticFeedback.notificationOccurred("success"); tg.sendData(payload); }   // the bot receives it
-  else { $("previewText").textContent = JSON.stringify(d, null, 2); $("preview").showModal(); }
-}
+  else closeSummary();
+};
 // ---------- editing: earlier answers come with the link (cipher in "?p=", key after "#", never sent to the server)
 function readPrefill() {
   try {
