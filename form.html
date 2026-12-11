@@ -381,6 +381,45 @@ function send() {
   if (tg) { tg.HapticFeedback.notificationOccurred("success"); tg.sendData(payload); }   // the bot receives it
   else { $("previewText").textContent = JSON.stringify(d, null, 2); $("preview").showModal(); }
 }
+// ---------- editing: earlier answers come with the link (cipher in "?p=", key after "#", never sent to the server)
+function readPrefill() {
+  try {
+    const p = new URLSearchParams(location.search).get("p");
+    const kv = location.hash.replace(/^#/, "").split("&").map(x => x.split("=")).find(([a]) => a === "k");
+    if (!p || !kv) return null;
+    const unb = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); s += "=".repeat((4 - s.length % 4) % 4);
+                       return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+    const a = unb(p), b = unb(decodeURIComponent(kv[1]));
+    if (a.length !== b.length) return null;
+    return JSON.parse(new TextDecoder().decode(a.map((x, i) => x ^ b[i])));
+  } catch (e) { return null; }   // no prefill: the form just starts empty
+}
+function selectPath(sels, other, t) {
+  if (!t || !t.path) return;
+  for (let i = 0; i < t.path.length && i < sels.length; i++) {
+    const s = sels[i];
+    if (i === t.path.length - 1 && t.other) { s.value = "__other"; s.dispatchEvent(new Event("change")); other.value = t.path[i]; return; }
+    s.value = t.path[i]; s.dispatchEvent(new Event("change"));
+  }
+}
+function applyPrefill(d) {
+  if (!d) return;
+  for (const k of ["filled_by", "gender", "edu_pref", "age_gap"]) if (d[k]) state[k] = d[k];
+  if (Array.isArray(d.interests)) state.interests = [...d.interests];
+  if (Array.isArray(d.criteria)) state.criteria = [...d.criteria];
+  if ("show_photos" in d) state.show_photos = d.show_photos ? "1" : "0";
+  const put = (id, v) => { if (v != null) $(id).value = v; };
+  put("name", d.name); put("dob", d.dob); put("tob", d.tob); put("place", d.place);
+  put("contactName", d.contact_name); put("phone", d.contact_phone);
+  if (d.income) $("income").value = d.income;
+  if (d.tob_unknown) { $("tobUnknown").checked = true; $("tob").disabled = true; }
+  selectPath([$("edu1"), $("edu2"), $("edu3")], $("eduOther"), d.education);
+  selectPath([$("prof1"), $("prof2")], $("profOther"), d.profession);
+  document.querySelector("header p").innerHTML = "✏️ आधीची माहिती भरलेली आहे — फक्त हवे ते बदल करा · " +
+    '<span id="progressText">0%</span> भरलं';
+}
+applyPrefill(readPrefill());
+
 $("send").onclick = send;
 if (tg) { tg.MainButton.show(); tg.MainButton.onClick(send); }
 paintChips(); update();
