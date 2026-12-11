@@ -71,7 +71,9 @@
   .submit button { width: 100%; max-width: 560px; margin: 0 auto; border: 0; border-radius: 14px;
     min-height: 54px; padding: 0 16px; font: inherit; font-weight: 700; font-size: 17px; line-height: 1.2;
     background: var(--accent); color: var(--accent-text); display: flex; align-items: center; justify-content: center; }
-  body.in-tg .submit { display: none; } /* inside Telegram the big bottom button is Telegram's own */
+  /* inside Telegram: our button sits at the end of the form (some Telegram apps don't draw their own bottom button) */
+  body.in-tg .submit { position: static; background: none; padding: 4px 12px 28px; }
+  body.in-tg main { padding-bottom: 8px; }
   dialog { border: 0; border-radius: 16px; max-width: 92vw; width: 480px; background: var(--card); color: var(--text); }
   dialog { padding: 14px; }
   dialog h3 { margin: 0 0 10px; font-size: 17px; }
@@ -373,6 +375,7 @@ function update() {
   const pct = Math.round(done / total * 100);
   $("progress").style.width = pct + "%"; $("progressText").textContent = pct + "%";
   if (tried) document.querySelectorAll("[data-req]").forEach(f => f.classList.toggle("bad", bad.has(f.dataset.req)));
+  $("send").textContent = bad.size && tried ? `अजून ${bad.size} प्रश्न बाकी — दाखवा` : "✅ फॉर्म पाठवा";
   if (tg) { tg.MainButton.setText(bad.size ? `अजून ${bad.size} प्रश्न बाकी` : "✅ फॉर्म पाठवा");
             tg.MainButton.color = bad.size ? "#9e9e9e" : (tg.themeParams.button_color || "#8a2432"); }
   return bad;
