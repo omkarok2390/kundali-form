@@ -377,7 +377,7 @@ function send() {
     return;
   }
   const d = collect();
-  const payload = JSON.stringify({v: 1, form: d});
+  const payload = JSON.stringify({v: 1, a: new URLSearchParams(location.search).get("a") || "", form: d});
   if (tg) { tg.HapticFeedback.notificationOccurred("success"); tg.sendData(payload); }   // the bot receives it
   else { $("previewText").textContent = JSON.stringify(d, null, 2); $("preview").showModal(); }
 }
