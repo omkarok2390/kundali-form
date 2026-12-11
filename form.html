@@ -236,7 +236,9 @@ const $ = (id) => document.getElementById(id);
 const state = { filled_by: null, gender: null, interests: [], criteria: Object.keys(OPT.criteria),
                 edu_pref: null, age_gap: null, show_photos: "1" };
 
-if (tg) { document.body.classList.add("in-tg"); document.documentElement.dataset.tg = "1"; tg.ready(); tg.expand(); }
+if (tg) { document.body.classList.add("in-tg"); document.documentElement.dataset.tg = "1"; tg.ready(); tg.expand();
+  // scrolling up fast must not swipe the whole form closed (Telegram 7.7+)
+  if (tg.isVersionAtLeast && tg.isVersionAtLeast("7.7") && tg.disableVerticalSwipes) tg.disableVerticalSwipes(); }
 
 // ---------- chips
 function chips(el, items, key, multi) {
